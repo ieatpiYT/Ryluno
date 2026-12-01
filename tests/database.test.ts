@@ -12,6 +12,8 @@ test('PostgreSQL migration enforces RLS, import idempotency, revisions and atomi
  await pg.exec(await readFile(new URL('../supabase/migrations/002_scheduler.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../supabase/migrations/003_dispatch_claim.sql',import.meta.url),'utf8'));
  await pg.exec(await readFile(new URL('../supabase/migrations/004_atomic_accountability.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../supabase/migrations/005_adaptive_coaching.sql',import.meta.url),'utf8'));
+ await pg.exec(await readFile(new URL('../supabase/migrations/006_conceptual_review_identity.sql',import.meta.url),'utf8'));
  await pg.exec(`grant all on all tables in schema public to service_role; insert into auth.users values ('${a}'),('${b}');`);
  await pg.exec(`set role authenticated;set request.jwt.claim.sub='${a}';`);
  const doc=emptyData();
@@ -42,6 +44,11 @@ test('PostgreSQL migration enforces RLS, import idempotency, revisions and atomi
  assert.equal((await pg.query('select * from public.claim_fo_request($1,$2)',[b,requestId])).rows.length,0);
  assert.equal((await pg.query('select * from public.claim_fo_request($1,$2)',[a,requestId])).rows.length,1);
  assert.equal((await pg.query('select * from public.claim_fo_request($1,$2)',[a,requestId])).rows.length,0);
+ const coachingId=(await pg.query<{id:string}>("insert into public.fo_requests(user_id,dedupe_key,kind,instructions,source_revision) values($1,'unconsented-coaching','coaching','question',0) returning id",[a])).rows[0].id;
+ assert.equal((await pg.query('select * from public.claim_fo_request($1,$2)',[a,coachingId])).rows.length,0);
+ const insertReview=()=>pg.query("insert into public.conceptual_reviews(user_id,request_id,topic,question,answer,score,passed,source) values($1,$2,'hash map','question','answer',1,false,'fo-text')",[a,coachingId]);
+ await insertReview();
+ await assert.rejects(insertReview());
  assert.equal((await pg.query("update public.fo_requests set status='sending' where user_id=$1 and status='queued' returning id",[a])).rows.length,0);
  const stale=(await pg.query<{id:string}>("insert into public.fo_requests(user_id,dedupe_key,kind,instructions,source_revision) values($1,'missed-stale','missed','check in',999) returning id",[a])).rows[0].id;
  await pg.query("insert into public.accountability_preferences(user_id,enabled,consent_at) values($1,true,now())",[a]);

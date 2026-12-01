@@ -1,5 +1,15 @@
 # Verification and release gate
 
+## Current release — November 30, 2026 (Toronto)
+
+- Browser voice: LIVE VERIFIED by the owner, who confirmed Fo heard their speech and responded verbally through the genuine Wajo browser call opened from Ryluno at `http://localhost:3000`. Do not repeat this test.
+- This confirms browser two-way audio only, not outbound telephone access, transcript retrieval, production HTTPS OAuth, external notifications, or browser-closed automation.
+- Adaptive answer evaluation, hosted scheduler execution, and production deployment remain release gates. Keep `FO_AUTOMATION_VERIFIED=false` and `FO_HTTPS_CALLBACK_VERIFIED=false` until their respective live checks pass.
+- Read-only hosted REST checks returned 200 for the conceptual review table and all four migration 005 coaching columns. This checks schema visibility, not every deployed policy/function definition.
+- Prepared (not sent) a Binary Search coaching question through Today's real UI at localhost. The question uses the previously entered test practice record; it is not evidence of the owner's actual weakness. Confirmation controls are now reachable from Today.
+- Added migration 006 for per-request evaluation uniqueness and atomic scheduled-coaching consent checks. It passed embedded PostgreSQL tests but is not applied to hosted Supabase yet.
+- Automated suite: 44 passed; TypeScript and webpack production build passed. ESLint: zero errors, one existing hook-dependency warning. Live evaluation and hosted scheduling have not passed.
+
 ## Authorized telephone reminder — November 25, 2026 (Toronto)
 
 - At 7:31pm EST, submitted the owner's separately approved telephone-only request once through Wajo's browser UI. Before sending, On radar contained only the original four unrelated schedules.

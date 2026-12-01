@@ -20,9 +20,9 @@ export async function pollRequest(owner:string,id:string){const db=adminClient()
 export async function recordConceptualReview(owner:string,parentId:string,answer:string,source:'fo-text'|'browser-voice'='fo-text') {
  const db=adminClient(); const {data:row}=await db.from('fo_requests').select('coaching_topic,coaching_question,coaching_expected,coaching_rubric,kind').eq('user_id',owner).eq('id',parentId).single();
  if (row?.kind !== 'coaching') return false; const prompt=promptFromRequest(row); if(!prompt) throw new Error('Coaching rubric is unavailable');
- const {data:existing}=await db.from('conceptual_reviews').select('id').eq('user_id',owner).eq('question',prompt.question).eq('answer',answer).limit(1); if(existing?.length) return true;
+ const {data:existing}=await db.from('conceptual_reviews').select('id').eq('user_id',owner).eq('request_id',parentId).limit(1); if(existing?.length) return true;
  const result=evaluateConceptualAnswer(prompt,answer); const interval=result.passed?7:1;
- const {error}=await db.from('conceptual_reviews').insert({user_id:owner,topic:prompt.topic,question:prompt.question,answer,score:result.score,passed:result.passed,source,interval_days:interval,due_at:new Date(Date.now()+interval*86400000).toISOString()});
- if(error) throw new Error('Could not save conceptual review'); return true;
+ const {error}=await db.from('conceptual_reviews').insert({user_id:owner,request_id:parentId,topic:prompt.topic,question:prompt.question,answer,score:result.score,passed:result.passed,source,interval_days:interval,due_at:new Date(Date.now()+interval*86400000).toISOString()});
+ if(error&&error.code!=='23505') throw new Error('Could not save conceptual review'); return true;
 }
 export async function history(owner:string){const {data,error}=await adminClient().from('fo_requests').select('id,kind,status,instructions,result,created_at').eq('user_id',owner).order('created_at',{ascending:false}).limit(15);if(error)throw new Error('Could not read history');return (data??[]).map(row=>({...row,result:row.result?{response:row.result.response,progress:row.result.progress,url:row.result.url}:null}));}

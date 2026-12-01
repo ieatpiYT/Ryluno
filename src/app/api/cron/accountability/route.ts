@@ -21,12 +21,13 @@ export async function GET(request:Request){
    if(waiting?.[0]){await pollRequest(p.user_id,waiting[0].id);return true;}
    if(quietHours(p as Preferences,now))return false;
    const {data:doc}=await db.from('study_documents').select('data,revision').eq('user_id',p.user_id).maybeSingle();if(!doc)return false;
-   const data=validateData(doc.data),session=missedSession(data,now),selected=coachingTopic(data,now);if(!session&&!selected)return false;
+   const {data:reviews,error:reviewsError}=await db.from('conceptual_reviews').select('topic,passed,due_at,created_at').eq('user_id',p.user_id).order('created_at',{ascending:false});if(reviewsError)throw new Error('Could not load conceptual review priorities');
+   const data=validateData(doc.data),session=missedSession(data,now),selected=coachingTopic(data,now,reviews??[]);if(!session)return false;
    const {data:unresolved,error:unresolvedError}=await db.from('fo_requests').select('id').eq('user_id',p.user_id).in('status',['sending','unknown','working','approval_required']).limit(1);if(unresolvedError||unresolved?.length)return false;
    // Rolling 24-hour cap is stricter than calendar-day frequency, including DST transitions.
    const {count,error:countError}=await db.from('fo_requests').select('id',{count:'exact',head:true}).eq('user_id',p.user_id).gte('created_at',new Date(now.getTime()-86400000).toISOString()).neq('status','cancelled');if(countError||count===null||count>=p.daily_limit)return false;
-   const coaching=selected && coachingInstructions(data); const key=coaching?`coaching:${selected.problem.id}:${selected.prompt.topic}`:`missed:${session!.id}`;
-   const {data:row,error}=await db.from('fo_requests').insert({user_id:p.user_id,dedupe_key:key,kind:coaching?'coaching':'missed',source_revision:doc.revision,session_id:coaching?null:session!.id,instructions:coaching??interventionContext(data,session),coaching_topic:coaching?selected.prompt.topic:null,coaching_question:coaching?selected.prompt.question:null,coaching_expected:coaching?selected.prompt.expected:null,coaching_rubric:coaching?selected.prompt.rubric:null,due_at:now.toISOString()}).select('id').single();if(error)return false;
+   const coaching=selected && coachingInstructions(data,false,selected); const key=coaching?`coaching:${session.id}`:`missed:${session!.id}`;
+   const {data:row,error}=await db.from('fo_requests').insert({user_id:p.user_id,dedupe_key:key,kind:coaching?'coaching':'missed',source_revision:doc.revision,session_id:session.id,instructions:coaching??interventionContext(data,session),coaching_topic:coaching?selected.prompt.topic:null,coaching_question:coaching?selected.prompt.question:null,coaching_expected:coaching?selected.prompt.expected:null,coaching_rubric:coaching?selected.prompt.rubric:null,due_at:now.toISOString()}).select('id').single();if(error)return false;
    await dispatchText(p.user_id,row.id);return true;
   });if(sent)return Response.json({processed:1});}catch{/* Unknown sends remain durable and are never automatically retried. */}
  }

@@ -10,8 +10,29 @@ const curated: Record<string, CoachingPrompt> = {
   recursion: { topic: 'recursion', question: 'What are the two essential parts of a correct recursive solution, and why must the recursive call make progress?', expected: 'A base case stops recursion and a progress-making recursive case reduces the problem toward it.', rubric: ['base case', 'progress/reduction', 'termination or correctness'] },
 };
 const fallback = (topic: string): CoachingPrompt => ({ topic, question: `Explain the key invariant or trade-off behind ${topic} as if answering a technical interviewer.`, expected: `A clear definition, the core invariant or trade-off, and the relevant complexity/correctness consequence for ${topic}.`, rubric: ['clear definition', 'core invariant or trade-off', 'complexity or correctness consequence'] });
-export function coachingTopic(data: Data, now = new Date()) { const due = recommendations(data.problems, now)[0]; if (!due) return; const topic = due.problem.topics.find(Boolean) ?? due.problem.title; return { problem: due.problem, prompt: curated[topic.toLowerCase()] ?? fallback(topic), reason: due.reason }; }
-export function coachingInstructions(data: Data, demo = false) { const selected = coachingTopic(data); if (!selected) return; const { prompt, reason } = selected; return `${demo ? 'DEMO ADAPTIVE COACHING: explicitly requested by the user. ' : ''}You are Ryluno Adaptive Coaching. Ask exactly this short conceptual interview question about the user’s weak or overdue topic, then wait for their answer: “${prompt.question}”\nTopic: ${prompt.topic}. Why now: ${reason}\nExpected answer: ${prompt.expected}\nEvaluation rubric: ${prompt.rubric.join('; ')}.\nAfter the user answers, evaluate only this conceptual answer against the rubric. Reply with a concise score from 0-3, which rubric points were met, and one correction. Do not claim a coding problem was solved, do not change schedules, and do not contact anyone outside this Fo conversation.`; }
+export type ReviewPriority = { topic: string; passed: boolean; due_at: string; created_at: string };
+export function coachingTopic(data: Data, now = new Date(), reviews: ReviewPriority[] = []) {
+  const latest = new Map<string, ReviewPriority>();
+  for (const entry of [...reviews].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))) {
+    if (!latest.has(entry.topic.toLowerCase())) latest.set(entry.topic.toLowerCase(), entry);
+  }
+  const candidates = data.problems.map(problem => {
+    const topic = problem.topics.find(Boolean) ?? problem.title;
+    const concept = latest.get(topic.toLowerCase());
+    const last = problem.attempts.at(-1);
+    const due = recommendations([problem], now)[0];
+    const weak = last?.outcome === 'failed' || last?.outcome === 'hints' || (last && last.confidence <= 2);
+    const conceptualDue = !!concept && Date.parse(concept.due_at) <= now.getTime();
+    if (!due && !weak && !conceptualDue) return undefined;
+    // A successful conceptual review defers this topic until its own review date.
+    if (concept?.passed && !conceptualDue && (!last || Date.parse(last.at) <= Date.parse(concept.created_at))) return undefined;
+    return { problem, prompt: curated[topic.toLowerCase()] ?? fallback(topic),
+      reason: conceptualDue ? 'Your conceptual review is due.' : concept && !concept.passed ? 'Revisit the gaps in your last conceptual answer.' : due?.reason ?? 'Build confidence after your recent practice.',
+      priority: (conceptualDue ? 100 : concept && !concept.passed ? 80 : 0) + (due?.score ?? (weak ? 50 : 0)) };
+  }).filter((item): item is NonNullable<typeof item> => !!item);
+  return candidates.sort((a,b)=>b.priority-a.priority)[0];
+}
+export function coachingInstructions(data: Data, demo = false, selected = coachingTopic(data)) { if (!selected) return; const { prompt, reason } = selected; return `${demo ? 'DEMO ADAPTIVE COACHING: explicitly requested by the user. ' : ''}You are Ryluno Adaptive Coaching. Ask exactly this short conceptual interview question about the user’s weak or overdue topic, then wait for their answer: “${prompt.question}”\nTopic: ${prompt.topic}. Why now: ${reason}\nExpected answer: ${prompt.expected}\nEvaluation rubric: ${prompt.rubric.join('; ')}.\nAfter the user answers, evaluate only this conceptual answer against the rubric. Reply with a concise score from 0-3, which rubric points were met, and one correction. Do not claim a coding problem was solved, do not change schedules, and do not contact anyone outside this Fo conversation.`; }
 export function evaluateConceptualAnswer(prompt: CoachingPrompt, answer: string): Pick<ConceptualReview, 'score'|'passed'> { const lower = answer.toLowerCase(); const hits = prompt.rubric.filter(item => item.split(/\s+/).some(word => word.length > 4 && lower.includes(word.toLowerCase()))).length; const score = Math.min(3, Math.round(hits / Math.max(1, prompt.rubric.length) * 3)); return { score, passed: score >= 2 }; }
 export function promptFromRequest(row: { coaching_topic?: string|null; coaching_question?: string|null; coaching_expected?: string|null; coaching_rubric?: unknown }): CoachingPrompt | undefined {
   if (typeof row.coaching_topic !== 'string' || typeof row.coaching_question !== 'string' || typeof row.coaching_expected !== 'string' || !Array.isArray(row.coaching_rubric) || !row.coaching_rubric.every(x => typeof x === 'string')) return;
