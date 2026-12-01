@@ -232,3 +232,43 @@ input,select,textarea { background:#101114; color:#f5f3ee; border-color:#3a3b42;
 .notice { background:#1d3025; border-color:#34533f; color:#c2e1c9; }.alert { background:#351f24; border-color:#663841; color:#f0b7bd; }.disclosure>summary:before { color:#d7b878; }.practice-tabs button[aria-pressed=true] { background:#d7b878; color:#201a10; }.skip-link { background:#d7b878; color:#201a10; }
 @media (max-width:800px) { .sidebar { background:#101114f7; }.content { padding-top:30px; }.hero { padding:30px 24px; }.hero h2 { font-size:34px; }.hero-actions { width:100%; }.hero-actions button { flex:1; }.fo-compact { padding:22px; } }
 @media (prefers-reduced-motion:reduce) { button,.button { transition:none; }.dot-idle,.dot-processing { animation:none; } }
+
+/* Studio finish: editorial type, instrument-like surfaces, quiet depth. */
+body { letter-spacing:-.005em; }
+h1,h2,h3,.brand,.primary,nav button { font-family:Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+h1 { font-size:clamp(32px,4vw,52px); font-weight:650; letter-spacing:-.055em; line-height:1.02; }
+h2 { font-size:20px; font-weight:620; letter-spacing:-.035em; }
+h3 { font-weight:600; letter-spacing:-.02em; }
+p { line-height:1.65; }
+.app-shell:before { content:""; position:fixed; inset:0; pointer-events:none; opacity:.18; background-image:linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px); background-size:72px 72px; mask-image:linear-gradient(to bottom,black,transparent 42%); }
+.main-area { position:relative; }
+.topbar { background:#0b0c0fcc; backdrop-filter:blur(20px); }
+.sidebar { box-shadow:12px 0 40px #0003; }
+.sidebar nav button { position:relative; transition:color .2s ease,background .2s ease,transform .2s ease; }
+.sidebar nav button.active:after { content:""; position:absolute; right:12px; width:4px; height:4px; border-radius:50%; background:#d7b878; box-shadow:0 0 12px #d7b878; }
+.hero { position:relative; overflow:hidden; isolation:isolate; }
+.hero:after { content:""; position:absolute; right:8%; top:18%; width:180px; height:180px; border:1px solid #d7b87825; border-radius:50%; box-shadow:0 0 0 24px #d7b87808,0 0 0 48px #d7b87805; z-index:-1; }
+.hero-copy { position:relative; z-index:1; }
+.hero .eyebrow { display:block; margin-bottom:18px; }
+.hero-actions .primary { min-width:170px; }
+.study-buddy { position:relative; z-index:1; }
+.dot-companion { border:1px solid #f1d99855; }
+.fo-card { border-color:#343238; background:linear-gradient(145deg,#191a1f,#121317); }
+.fo-card .eyebrow { display:block; margin-bottom:8px; }
+.fo-compact .section-heading { margin-bottom:0; }
+.fo-compact .section-heading p { max-width:380px; }
+.fo-compact-actions button { min-width:148px; }
+.fo-history>summary { font-weight:600; letter-spacing:-.015em; }
+.section-heading { margin-bottom:24px; }
+.panel,.disclosure { transition:border-color .2s ease,transform .2s ease; }
+.panel:hover { border-color:#3b3b43; }
+.stat strong { font-variant-numeric:tabular-nums; }
+.schedule-disclosure { box-shadow:none; background:transparent; border-color:#292a30; }
+.schedule-disclosure>summary { color:#dedce0; }
+.practice-tabs { border-bottom:1px solid #292a30; padding-bottom:10px; }
+.filters { margin-top:22px; }
+.empty-icon { background:#242229; color:#d7b878; border:1px solid #46404a; }
+.problem-list details summary { min-height:74px; }
+.modal { background:#17181d; border-color:#3a3940; box-shadow:0 28px 100px #000b; }
+.account-bar { background:#101114dd; backdrop-filter:blur(18px); }
+@media (max-width:800px) { .app-shell:before { background-size:48px 48px; opacity:.1; }.hero:after { right:-50px; top:36%; }.page-heading { margin-bottom:26px; }.page-heading p { max-width:340px; }.fo-compact-actions button { flex:1; min-width:0; }.sidebar nav button.active:after { right:auto; bottom:7px; left:50%; } }
