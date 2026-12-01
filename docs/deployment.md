@@ -89,6 +89,8 @@ Review changed and untracked files. Do not stage `.env.local`, `.ryluno-fo`, `.n
 
 ## 6. Vercel preview and production
 
+The production build is verified with Next.js webpack in this workspace. Vercel may use its detected default; if a local sandbox reports a Turbopack worker permission error, run `npm run build` in a normal local Terminal or use `next build --webpack` to validate the application build.
+
 Obtain the owner's approval **before creating a public deployment**. Vercel previews may be reachable by others; use deployment protection where available. Do not assume a preview is private.
 
 1. Go to https://vercel.com/dashboard → **Add New… → Project**.
@@ -96,7 +98,7 @@ Obtain the owner's approval **before creating a public deployment**. Vercel prev
 3. **Framework Preset: Next.js**. **Root Directory: `./`**. Keep the detected **Build Command: `npm run build`**, install command and output directory defaults. Use a supported Node 22 LTS runtime in **Settings → Build and Deployment → Node.js Version** (or the equivalent Node.js section).
 4. Under **Environment Variables**, add the variables from the table. Do not add `FO_DEV_ENABLED` or `FO_DEV_PASSWORD` on Vercel. All private values must be unprefixed server variables.
 5. Use a **separate Supabase project and encryption key for Preview**. Apply the migrations there too. Set Preview `APP_ORIGIN` to the exact preview hostname you will test; a stable branch/custom preview domain avoids changing it on each deployment. Never use `VERCEL_URL` as an unvalidated callback destination.
-6. Production `APP_ORIGIN` must match **Settings → Domains** exactly, with `https://` and no trailing slash. Initially keep both Fo verification flags false. Click **Deploy** only after approval. Environment changes require a new deployment: **Deployments → … → Redeploy**.
+6. Production `APP_ORIGIN` must match **Settings → Domains** exactly, with `https://` and no trailing slash. Initially keep `FO_HTTPS_CALLBACK_VERIFIED=false` and `FO_AUTOMATION_VERIFIED=false`. Click **Deploy** only after approval. Environment changes require a new deployment: **Deployments → … → Redeploy**.
 7. In production Supabase **Authentication → URL Configuration**, set **Site URL** to the production origin and add `https://YOUR-PRODUCTION-DOMAIN/auth/callback`. In the separate preview Supabase project add the exact preview callback. Avoid a broad wildcard over arbitrary deployments.
 8. Complete the HTTPS Fo flow described above. A fresh deployment should preserve connections and saved study data because they are in Supabase, not server memory.
 
