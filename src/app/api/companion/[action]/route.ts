@@ -77,7 +77,13 @@ async function handle(request:Request,{params}:{params:Promise<{action:string}>}
  if(action==='prepare'){
    const {data:doc,error}=await db.from('study_documents').select('data').eq('user_id',user.id).maybeSingle();if(error)throw new Error('Could not load study context');
    const {data:reviews,error:reviewsError}=await db.from('conceptual_reviews').select('topic,passed,due_at,created_at').eq('user_id',user.id).order('created_at',{ascending:false});if(reviewsError)throw new Error('Could not load conceptual review priorities');
-   const data=doc?validateData(doc.data):emptyData();const selected=body.coaching===true?coachingTopic(data,new Date(),reviews??[]):undefined;let instructions=body.coaching===true?coachingInstructions(data,body.demo===true,selected):interventionContext(data,undefined,body.demo===true);let parentId:string|undefined;let userAnswer:string|undefined;
+   const data=doc?validateData(doc.data):emptyData();const now=new Date();let selected=body.coaching===true?coachingTopic(data,now,reviews??[]):undefined;
+   if(selected){
+     const {data:deferred,error:deferredError}=await db.from('conceptual_reviews').select('id').eq('user_id',user.id).ilike('topic',selected.prompt.topic).eq('passed',true).gt('due_at',now.toISOString()).limit(1);
+     if(deferredError)throw new Error('Could not verify conceptual review deferral');
+     if(deferred?.length)selected=undefined;
+   }
+   let instructions=body.coaching===true?coachingInstructions(data,body.demo===true,selected):interventionContext(data,undefined,body.demo===true);let parentId:string|undefined;let userAnswer:string|undefined;
    if(typeof body.parentId==='string'){
      const {data:parent}=await db.from('fo_requests').select('id,status,conversation_id').eq('user_id',user.id).eq('id',body.parentId).single();
      if(!parent?.conversation_id||!['approval_required','complete'].includes(parent.status)||typeof body.answer!=='string'||!body.answer.trim()||body.answer.length>2000)throw new Error('Invalid reply');
