@@ -11,6 +11,11 @@ const curated: Record<string, CoachingPrompt> = {
 };
 const fallback = (topic: string): CoachingPrompt => ({ topic, question: `Explain the key invariant or trade-off behind ${topic} as if answering a technical interviewer.`, expected: `A clear definition, the core invariant or trade-off, and the relevant complexity/correctness consequence for ${topic}.`, rubric: ['clear definition', 'core invariant or trade-off', 'complexity or correctness consequence'] });
 export type ReviewPriority = { topic: string; passed: boolean; due_at: string; created_at: string };
+function passedReviewDefers(problem: Data['problems'][number], review: ReviewPriority | undefined, now: Date) {
+  if (!review?.passed || Date.parse(review.due_at) <= now.getTime()) return false;
+  const lastAttempt = problem.attempts.at(-1);
+  return !lastAttempt || Date.parse(lastAttempt.at) <= Date.parse(review.created_at);
+}
 export function coachingTopic(data: Data, now = new Date(), reviews: ReviewPriority[] = []) {
   const latest = new Map<string, ReviewPriority>();
   for (const entry of [...reviews].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at))) {
@@ -19,13 +24,14 @@ export function coachingTopic(data: Data, now = new Date(), reviews: ReviewPrior
   const candidates = data.problems.map(problem => {
     const topic = problem.topics.find(Boolean) ?? problem.title;
     const concept = latest.get(topic.toLowerCase());
+    // A passing conceptual review owns this topic until its review date unless
+    // newer coding practice supplies fresh evidence that it needs attention.
+    if (passedReviewDefers(problem, concept, now)) return undefined;
     const last = problem.attempts.at(-1);
     const due = recommendations([problem], now)[0];
     const weak = last?.outcome === 'failed' || last?.outcome === 'hints' || (last && last.confidence <= 2);
     const conceptualDue = !!concept && Date.parse(concept.due_at) <= now.getTime();
     if (!due && !weak && !conceptualDue) return undefined;
-    // A successful conceptual review defers this topic until its own review date.
-    if (concept?.passed && !conceptualDue && (!last || Date.parse(last.at) <= Date.parse(concept.created_at))) return undefined;
     return { problem, prompt: curated[topic.toLowerCase()] ?? fallback(topic),
       reason: conceptualDue ? 'Your conceptual review is due.' : concept && !concept.passed ? 'Revisit the gaps in your last conceptual answer.' : due?.reason ?? 'Build confidence after your recent practice.',
       priority: (conceptualDue ? 100 : concept && !concept.passed ? 80 : 0) + (due?.score ?? (weak ? 50 : 0)) };
