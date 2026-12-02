@@ -63,6 +63,16 @@ async function handle(request:Request,{params}:{params:Promise<{action:string}>}
  if(action==='cancel'){
    const {data:cancelled,error}=await db.from('fo_requests').update({status:'cancelled',updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('id',body.id).eq('status','queued').select('id');if(error)throw new Error('Could not cancel');return json({ok:!!cancelled?.length,message:cancelled?.length?'Queued action cancelled.':'No queued action was cancelled. Already dispatched Fo work must be stopped in Fo.'});
  }
+ if(action==='end'){
+   if(typeof body.id!=='string'||!/^[a-f0-9-]{36}$/.test(body.id))throw new Error('Invalid request');
+   const {data:current,error:readError}=await db.from('fo_requests').select('status,result').eq('user_id',user.id).eq('id',body.id).maybeSingle();
+   if(readError)throw new Error('Could not end local tracking.');
+   if(!current||!['sending','unknown','working','approval_required'].includes(current.status))return json({ok:false,message:'This item is no longer waiting in Ryluno. Nothing was changed in Fo.'});
+   const result=current.result&&typeof current.result==='object'?current.result:{};
+   const {data:ended,error}=await db.from('fo_requests').update({status:'cancelled',result:{...result,localOnly:true,progress:'Ended locally in Ryluno. This did not cancel or delete anything in Fo.'},updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('id',body.id).eq('status',current.status).select('id');
+   if(error)throw new Error('Could not end local tracking.');
+   return json({ok:!!ended?.length,message:ended?.length?'Ryluno stopped tracking this item locally. Nothing was cancelled or deleted in Fo.':'This item changed before local tracking could end. Refresh and review it; nothing was changed in Fo.'});
+ }
  if(action==='poll'){await pollRequest(user.id,String(body.id));return json({history:await history(user.id)});}
  if(action==='prepare'){
    const {data:doc,error}=await db.from('study_documents').select('data').eq('user_id',user.id).maybeSingle();if(error)throw new Error('Could not load study context');
