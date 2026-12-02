@@ -83,6 +83,12 @@ async function handle(request:Request,{params}:{params:Promise<{action:string}>}
      if(deferredError)throw new Error('Could not verify conceptual review deferral');
      if(deferred?.length)selected=undefined;
    }
+   if(selected){
+     const recentCutoff=new Date(now.getTime()-7*86400000).toISOString();
+     const {data:recentlyAnswered,error:answeredError}=await db.from('fo_requests').select('id').eq('user_id',user.id).eq('kind','coaching').ilike('coaching_topic',selected.prompt.topic).in('status',['answered','complete']).gt('created_at',recentCutoff).limit(1);
+     if(answeredError)throw new Error('Could not verify recent coaching history');
+     if(recentlyAnswered?.length)selected=undefined;
+   }
    let instructions=body.coaching===true?coachingInstructions(data,body.demo===true,selected):interventionContext(data,undefined,body.demo===true);let parentId:string|undefined;let userAnswer:string|undefined;
    if(typeof body.parentId==='string'){
      const {data:parent}=await db.from('fo_requests').select('id,status,conversation_id').eq('user_id',user.id).eq('id',body.parentId).single();
