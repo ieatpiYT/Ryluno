@@ -14,7 +14,7 @@ function entrySummary(entry:Entry){
  if(entry.result?.localOnly) return entry.kind==='coaching'?'Adaptive coaching ended locally':'Fo check-in ended locally';
  if(entry.kind==='voice') return 'Browser voice conversation created';
  if(entry.kind==='demo') return 'Demo coaching check-in prepared';
- if(entry.kind==='coaching') return entry.status==='complete'?'Adaptive coaching completed':'Adaptive coaching in progress';
+ if(entry.kind==='coaching') return ['complete','answered'].includes(entry.status)?'Adaptive coaching completed':'Adaptive coaching in progress';
  return entry.status==='complete'?'Fo check-in completed':'Fo accountability check-in';
 }
 const stateCopy:Record<string,{label:string;detail:string}>={
