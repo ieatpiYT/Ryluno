@@ -36,6 +36,7 @@ async function handle(request:Request,{params}:{params:Promise<{action:string}>}
  }
  if(request.method!=='POST')return json({message:'Unsupported method'},405);
  const raw=await request.text();if(raw.length>16000)return json({message:'Request too large'},413);const body=raw?JSON.parse(raw):{};
+ if(action==='prepare'&&body.coaching===true)return json({message:'Adaptive topic recommendations are temporarily paused for this release. Completed coaching results remain available.'},503);
  if(action==='connect'){
    const provider=new FoProvider(callbackURL());const result=await inspectFo(provider);
    if(result.status!=='authorization_required'||!provider.authorizationUrl)throw new Error('Could not start Fo authorization');
