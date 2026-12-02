@@ -31,3 +31,10 @@ test('conceptual results change future coaching without changing coding history'
  assert.equal(coachingTopic(data,new Date('2026-12-08T12:00:00Z'),reviews)?.reason,'Your conceptual review is due.');
  assert.equal(data.problems[0].attempts.length,0);
 });
+
+test('a passed live review defers the same weak topic when its attempt is older', () => {
+ const data=emptyData();
+ data.problems=[{id:'p',title:'Pair Sum — release coaching demo',url:'',topics:['Hash map'],difficulty:'Easy',attempts:[{id:'a',at:'2026-12-02T04:23:58.605Z',minutes:25,outcome:'failed',confidence:3,notes:'Release verification fixture'}]}];
+ const reviews=[{topic:'hash map',passed:true,created_at:'2026-12-02T04:25:50.03667+00:00',due_at:'2026-12-09T04:25:50.004+00:00'}];
+ assert.equal(coachingTopic(data,new Date('2026-12-02T04:27:00Z'),reviews),undefined);
+});
