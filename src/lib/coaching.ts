@@ -11,10 +11,8 @@ const curated: Record<string, CoachingPrompt> = {
 };
 const fallback = (topic: string): CoachingPrompt => ({ topic, question: `Explain the key invariant or trade-off behind ${topic} as if answering a technical interviewer.`, expected: `A clear definition, the core invariant or trade-off, and the relevant complexity/correctness consequence for ${topic}.`, rubric: ['clear definition', 'core invariant or trade-off', 'complexity or correctness consequence'] });
 export type ReviewPriority = { topic: string; passed: boolean; due_at: string; created_at: string };
-function passedReviewDefers(problem: Data['problems'][number], review: ReviewPriority | undefined, now: Date) {
-  if (!review?.passed || Date.parse(review.due_at) <= now.getTime()) return false;
-  const lastAttempt = problem.attempts.at(-1);
-  return !lastAttempt || Date.parse(lastAttempt.at) <= Date.parse(review.created_at);
+function passedReviewDefers(review: ReviewPriority | undefined, now: Date) {
+  return !!review?.passed && Date.parse(review.due_at) > now.getTime();
 }
 export function coachingTopic(data: Data, now = new Date(), reviews: ReviewPriority[] = []) {
   const latest = new Map<string, ReviewPriority>();
@@ -24,9 +22,8 @@ export function coachingTopic(data: Data, now = new Date(), reviews: ReviewPrior
   const candidates = data.problems.map(problem => {
     const topic = problem.topics.find(Boolean) ?? problem.title;
     const concept = latest.get(topic.toLowerCase());
-    // A passing conceptual review owns this topic until its review date unless
-    // newer coding practice supplies fresh evidence that it needs attention.
-    if (passedReviewDefers(problem, concept, now)) return undefined;
+    // A passing conceptual review owns this topic until its review date.
+    if (passedReviewDefers(concept, now)) return undefined;
     const last = problem.attempts.at(-1);
     const due = recommendations([problem], now)[0];
     const weak = last?.outcome === 'failed' || last?.outcome === 'hints' || (last && last.confidence <= 2);
