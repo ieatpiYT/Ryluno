@@ -1,5 +1,14 @@
 # Verification and release gate
 
+## Editorial redesign release — December 6, 2026 (Toronto)
+
+- Commit `f259ba0` was fast-forwarded into `main` and pushed to `origin/main`. GitHub Actions run `47618692568` completed successfully.
+- At `https://ryluno.vercel.app`, the new “Ryluno — Practice with perspective” landing and sign-in screen were served after the push. The public landing and device-only Today, Practice, Progress, and Settings views showed no horizontal overflow at 390px and 1440px. The sign-in screen fit at 390px.
+- On the local production build, a synthetic device-only practice attempt saved, appeared in Progress as one attempt, 25 minutes, and a 100% independent solve rate, and remained in Today after reload. The deployed device-only onboarding and navigation opened successfully.
+- Production unauthenticated `GET /api/workspace` returned 401; `GET /api/companion/status` returned 400. These are boundary checks, not authenticated workflow verification.
+- Automated checks: 45 tests passed; TypeScript and production build passed; ESLint had zero errors and one existing hook-dependency warning in `src/components/companion.tsx`. A worktree-aware tracked-file scan found no sensitive paths or recognized credential formats. The repository's fallback secret-scan script itself expects `.git/index` to be a directory and cannot run unchanged in this worktree.
+- Hosted account sign-in, Supabase save/reload, and read-only Fo connection status remain pending an authenticated browser session. No real Fo request, OAuth callback, voice session, or scheduler action was triggered by this release check. Existing unverified Fo gates below remain unchanged.
+
 ## Current release — November 30, 2026 (Toronto)
 
 - Browser voice: LIVE VERIFIED by the owner, who confirmed Fo heard their speech and responded verbally through the genuine Wajo browser call opened from Ryluno at `http://localhost:3000`. Do not repeat this test.
