@@ -23,7 +23,7 @@ export function Onboarding({ initial, onFinish, onClose, cloud=false }: {
         <Field label="Sessions each week"><input type="number" min="1" max="21" required value={settings.goal} onChange={e => setSettings({ ...settings, goal: Number(e.target.value) })}/></Field>
         <Field label="Interview date"><input type="date" value={settings.interview} onChange={e => setSettings({ ...settings, interview: e.target.value })}/></Field>
       </details>
-      <p className="subtle">{cloud?'Your practice is saved to your account. Connect Fo on Today whenever you’re ready.':'No account needed. Your practice stays on this device. Optional Fo check-ins are in Settings.'}</p>
+      <p className="subtle">{cloud?'Your practice is saved to your account. Fo controls are available on Today when connected.':'No account needed. Your practice stays on this device. You can export a backup in Settings.'}</p>
       <div className="modal-actions"><button className="primary" type="submit">Let’s begin <ArrowRight size={16}/></button></div>
     </form>
   </Dialog>;
